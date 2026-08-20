@@ -46,7 +46,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-`http://127.0.0.1:5000` → demo giriş: **admin / sahametrik2026**
+`http://127.0.0.1:5000` → demo giriş: **admin / ahy**
 
 İlk açılışta `seed/` klasöründeki CSV'ler SQLite veritabanına yüklenir (`instance/sahametrik.db`).
 Veritabanını sıfırlamak için bu dosyayı silmek yeterlidir.
