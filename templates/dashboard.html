@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Genel Bakış{% endblock %}
+
+{% macro squadnav(endpoint, current) %}
+<div class="seg no-print">
+  <a href="{{ url_for(endpoint) }}" class="{{ 'on' if current == 'hepsi' }}">Tümü</a>
+  <a href="{{ url_for(endpoint, takim='U15') }}" class="{{ 'on' if current == 'U15' }}">U15</a>
+  <a href="{{ url_for(endpoint, takim='U16') }}" class="{{ 'on' if current == 'U16' }}">U16</a>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>Genel Bakış</h1>
+      <p class="lede">Dar alan oyunlarından toplanan GPS verisi ile saha testlerinin birleştirilmiş özeti.</p>
+    </div>
+    {{ squadnav('dashboard', squad) }}
+  </div>
+  <div class="halfway"></div>
+</div>
+
+<div class="grid kpi" style="margin-bottom:16px">
+  <div class="card"><div class="kpi-label">Sporcu</div><div class="kpi-num">{{ kpi.players }}</div></div>
+  <div class="card"><div class="kpi-label">Oturum</div><div class="kpi-num">{{ kpi.sessions }}</div></div>
+  <div class="card"><div class="kpi-label">Oyun dakikası</div><div class="kpi-num">{{ kpi.minutes|num(0) }}</div></div>
+  <div class="card"><div class="kpi-label">Toplam mesafe (km)</div><div class="kpi-num">{{ kpi.distance_km|num(1) }}</div></div>
+</div>
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Günlük takım yükü</h2>
+    <div class="chart-box"><canvas id="loadChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Profil dağılımı</h2>
+    <div class="chart-box"><canvas id="profChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Genel skorda öne çıkanlar</h2>
+    <table class="data">
+      <thead><tr><th>Sporcu</th><th>Takım</th><th>Profil</th><th class="num">Genel skor</th></tr></thead>
+      <tbody>
+      {% for r in top_rows %}
+        <tr>
+          <td class="name"><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td>
+          <td><span class="pill squad">{{ r.squad }}</span></td>
+          <td style="font-size:13px;color:var(--muted)">{{ r.profile }}</td>
+          <td class="num"><b>{{ r.genel|num(1) }}</b></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Model doğrulama</h2>
+    <p class="hint" style="margin-top:-6px">
+      Boyut skorlarının bağımsız saha testleriyle ilişkisi. {{ validation|length }} karşılaştırmanın
+      {{ consistent }} tanesi beklenen yönde ve anlamlıdır.
+    </p>
+    <table class="data">
+      <thead><tr><th>Boyut</th><th>Referans test</th><th class="num">r</th><th class="num">n</th></tr></thead>
+      <tbody>
+      {% for v in validation %}
+        <tr>
+          <td>{{ v.dim_label }}</td>
+          <td style="font-size:13px">{{ v.test_label }}</td>
+          <td class="num {{ 'delta-up' if v.consistent else '' }}">{{ v.r }}</td>
+          <td class="num">{{ v.n }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint" style="margin-bottom:0">Ayrıntı için <a href="{{ url_for('model_page') }}">Model &amp; Doğrulama</a>.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Son oturumlar</h2>
+  <table class="data">
+    <thead>
+      <tr><th>Tarih</th><th>Format</th><th>Takım</th><th class="num">Sporcu</th>
+      <th class="num">Oyun</th><th class="num">Dakika</th><th class="num">Mesafe (km)</th><th class="num">m/dk</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td>{{ s.date.strftime('%d.%m.%Y') }}</td>
+        <td><span class="pill p-volume">{{ s.fmt }}</span></td>
+        <td>{{ s.squad }}</td>
+        <td class="num">{{ s.players }}</td>
+        <td class="num">{{ s.drills }}</td>
+        <td class="num">{{ s.minutes|num(0) }}</td>
+        <td class="num">{{ s.distance_km|num(1) }}</td>
+        <td class="num">{{ s.avg_intensity|num(1) }}</td>
+        <td><a href="{{ url_for('session_detail', date=s.date.isoformat(), fmt=s.fmt) }}">Aç</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  SM.line("loadChart", {{ load_chart.labels|tojson }}, [
+    { label: "Toplam mesafe (km)", data: {{ load_chart.distance|tojson }} },
+    { label: "Yüksek hızlı koşu (m)", data: {{ load_chart.hsr|tojson }}, axis: "y1", fill: false, color: SM.colors.amber }
+  ]);
+  SM.doughnut("profChart",
+    {{ prof_counts.keys()|list|tojson }},
+    {{ prof_counts.values()|list|tojson }});
+</script>
+{% endblock %}

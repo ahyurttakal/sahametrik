@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Saha Testleri{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>Saha Testleri</h1>
+      <p class="lede">Modelin dışsal geçerliğini sınamak için kullanılan laboratuvar/saha ölçümleri ve hafta içi değişimleri.</p>
+    </div>
+    <div class="seg no-print">
+      <a href="{{ url_for('tests_page') }}" class="{{ 'on' if squad == 'hepsi' }}">Tümü</a>
+      <a href="{{ url_for('tests_page', takim='U15') }}" class="{{ 'on' if squad == 'U15' }}">U15</a>
+      <a href="{{ url_for('tests_page', takim='U16') }}" class="{{ 'on' if squad == 'U16' }}">U16</a>
+    </div>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+{% for kind, t in tables.items() %}
+<div class="card" style="margin-bottom:16px">
+  <h2>{{ t.label }} <span style="font-weight:400;color:var(--muted);text-transform:none">({{ t.unit }})</span></h2>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Sporcu</th>
+        {% for w in t.weeks %}<th class="num">{{ w }}. hafta</th>{% endfor %}
+        <th class="num">Değişim</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in t.rows %}
+      <tr>
+        <td class="name"><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td>
+        {% for w in t.weeks %}<td class="num">{{ r.vals[w]|num(2) }}</td>{% endfor %}
+        <td class="num">
+          {% if r.delta is not none %}
+            <span class="{{ 'delta-up' if r.delta >= 0 else 'delta-down' }}">{{ '%+.1f'|format(r.delta) }}%</span>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card"><p class="hint">Bu filtre için test kaydı bulunamadı.</p></div>
+{% endfor %}
+
+<div class="notice">
+  Değişim sütunu pozitifse performans iyileşmiştir. Süre tabanlı testlerde (sürat, çeviklik)
+  ölçüm değerinin düşmesi iyileşme olarak yorumlanır; işaret buna göre çevrilmiştir.
+</div>
+{% endblock %}

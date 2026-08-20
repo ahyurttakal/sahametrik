@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Rapor · {{ card.player.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>Sporcu Performans Raporu</h1>
+      <p class="lede">
+        {{ card.player.full_name }} · {{ card.player.squad }} ·
+        {{ now().strftime('%d.%m.%Y') }} tarihli veri kesiti
+      </p>
+    </div>
+    <div class="no-print">
+      <button class="btn" onclick="window.print()">Yazdır / PDF</button>
+      <a class="btn ghost" href="{{ url_for('player_detail', player_id=card.player_id) }}">Geri</a>
+    </div>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Boyut profili</h2>
+    {% if card.radar %}<div class="chart-box tall"><canvas id="radar"></canvas></div>{% else %}<p class="hint">Veri yetersiz.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Özet</h2>
+    <table class="data">
+      <tbody>
+        <tr><td>Genel skor</td><td class="num"><b>{{ card.genel|num(1) }}</b></td></tr>
+        <tr><td>Takım içi dilim</td><td class="num">%{{ card.percentile if card.percentile else '—' }}</td></tr>
+        <tr><td>Profil</td><td class="num">{{ card.profile }}</td></tr>
+        {% for key, spec in dimensions.items() %}
+        <tr><td>{{ spec.label }}</td><td class="num">{{ card.radar[loop.index0]|num(1) if card.radar else '—' }}</td></tr>
+        {% endfor %}
+        <tr><td>Analiz edilen oyun</td><td class="num">{{ card.drill_count }}</td></tr>
+        <tr><td>Toplam oyun süresi</td><td class="num">{{ card.minutes_total|num(0) }} dk</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if card.tests %}
+<div class="card" style="margin-bottom:16px">
+  <h2>Saha testi sonuçları</h2>
+  <table class="data">
+    <thead><tr><th>Test</th><th class="num">İlk ölçüm</th><th class="num">Son ölçüm</th><th class="num">Değişim</th></tr></thead>
+    <tbody>
+    {% for kind, block in card.tests.items() %}
+      {% set weeks = block.weeks.keys()|list|sort %}
+      <tr>
+        <td>{{ block.label }}</td>
+        <td class="num">{{ block.weeks[weeks[0]].primary|num(2) }}</td>
+        <td class="num">{{ block.weeks[weeks[-1]].primary|num(2) }}</td>
+        <td class="num">
+          {% if block.delta_pct is defined %}
+            <span class="{{ 'delta-up' if block.delta_pct >= 0 else 'delta-down' }}">{{ '%+.1f'|format(block.delta_pct) }}%</span>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Yorum notu</h2>
+  <p style="margin-top:0">
+    Skorlar aynı yaş grubundaki takım örneklemine göre standartlaştırılmıştır; mutlak bir
+    performans düzeyi değil, gruba göre konum ifade eder. Rapor, dar alan oyunlarından toplanan
+    giyilebilir sensör verisine dayanır ve maç performansının yerine geçmez.
+  </p>
+  <p style="margin-bottom:0;color:var(--muted);font-size:13px">
+    SahaMetrik prototip sürüm · Model ayrıntıları için Model &amp; Doğrulama sayfasına bakınız.
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if card.radar %}
+<script>
+  SM.radar("radar",
+    {{ dimensions.values()|map(attribute='label')|list|tojson }},
+    [{ label: "{{ card.player.full_name }}", data: {{ card.radar|tojson }} },
+     { label: "Takım ortalaması", data: {{ card.team_avg|tojson }} }]);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Model &amp; Doğrulama{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Model &amp; Doğrulama</h1>
+  <p class="lede">
+    Skorlama yöntemi, değişken ağırlıkları, oyuncu profilleri ve bağımsız saha testleriyle
+    yapılan geçerlik sınaması. Model {{ n_players }} sporcunun {{ n_drills }} oyun kaydı üzerinde kuruludur.
+  </p>
+  <div class="halfway"></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2>Yöntem</h2>
+  <p style="margin-top:0">
+    Her oyun kaydı süreye normalize edilir, sporcu düzeyinde toplulaştırılır ve dört fiziksel
+    boyuta ayrılır. Her boyut içinde değişkenler uç değerlere karşı %2–98 aralığında budanır,
+    z-skora dönüştürülür ve birinci temel bileşen (PCA) çıkarılır. Bileşenin yönü “yüksek = iyi”
+    olacak şekilde sabitlenir, sonuç T-skoruna (ortalama 50, standart sapma 15) ölçeklenir.
+  </p>
+  <p style="margin-bottom:0">
+    Model doğrusal olduğu için her değişkenin skora katkısı sporcu bazında ayrıştırılabilir;
+    oyuncu sayfalarındaki katkı çubukları bu ayrışımdır. Skor üretimi için sporcunun en az iki
+    geçerli oyun kaydı bulunması gerekir.
+  </p>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2>Değişken ağırlıkları</h2>
+  <div class="grid half">
+    {% for key, spec in dimensions.items() %}
+    <div>
+      <div style="font-family:var(--font-display);font-weight:700;font-size:13.5px;margin-bottom:6px">{{ spec.label }}</div>
+      <table class="data">
+        <thead><tr><th>Değişken</th><th class="num">Yükleme</th></tr></thead>
+        <tbody>
+        {% for field, label, w in loadings[key] %}
+          <tr><td style="font-size:13.5px">{{ label }}</td><td class="num">{{ '%.3f'|format(w) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Profil haritası</h2>
+    <div class="chart-box tall"><canvas id="scatter"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Küme merkezleri</h2>
+    <table class="data">
+      <thead>
+        <tr><th>Profil</th>{% for key, spec in dimensions.items() %}<th class="num">{{ spec.label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for name, c in centers.items() %}
+        <tr>
+          <td>{{ name }}</td>
+          {% for key in dimensions %}<td class="num">{{ c[key]|num(1) }}</td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">
+      Profiller boyut skorları üzerinde k-ortalamalar (k=3) ile oluşturulur; etiketler küme
+      merkezlerinden türetilir, dışarıdan atanmaz.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Dışsal geçerlik</h2>
+  <p class="hint" style="margin-top:-6px">
+    Boyut skorları ile bağımsız saha testleri arasındaki Pearson korelasyonları. “Beklenen yön”,
+    ilişkinin teorik olarak hangi işarette olması gerektiğini gösterir.
+  </p>
+  <table class="data">
+    <thead>
+      <tr><th>Boyut</th><th>Referans test</th><th class="num">n</th><th class="num">r</th>
+      <th class="num">p</th><th>Beklenen yön</th><th>Sonuç</th></tr>
+    </thead>
+    <tbody>
+    {% for v in validation %}
+      <tr>
+        <td>{{ v.dim_label }}</td>
+        <td>{{ v.test_label }}</td>
+        <td class="num">{{ v.n }}</td>
+        <td class="num"><b>{{ v.r }}</b></td>
+        <td class="num">{{ '%.3f'|format(v.p) }}</td>
+        <td style="font-size:13px;color:var(--muted)">{{ v.expected }}</td>
+        <td>
+          {% if v.consistent %}<span class="pill p-high">Doğrulandı</span>
+          {% else %}<span class="pill p-develop">Doğrulanmadı</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="notice warn" style="margin-top:14px">
+    Pilot veri setinde hız ve dayanıklılık boyutları saha testleriyle beklenen yönde ilişki
+    göstermiştir. Patlayıcılık ve yön değiştirme boyutlarında anlamlı ilişki bulunamamıştır;
+    bunun olası nedenleri örneklem büyüklüğü, dar alan oyunlarının alan kısıtı nedeniyle maksimal
+    ivmelenmeye izin vermemesi ve ivme sayımlarının eşik değerine duyarlılığıdır. Bu boyutlar
+    ek veri toplandıkça yeniden kalibre edilmelidir.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var pts = {{ scatter|tojson }};
+  var groups = {};
+  pts.forEach(function (p) {
+    (groups[p.profile] = groups[p.profile] || []).push({ x: p.x, y: p.y, name: p.name });
+  });
+  SM.scatter("scatter",
+    Object.keys(groups).map(function (k) { return { label: k, points: groups[k] }; }),
+    "Dayanıklılık skoru", "Patlayıcılık skoru");
+</script>
+{% endblock %}

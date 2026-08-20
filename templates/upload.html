@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Veri Yükleme{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Veri Yükleme</h1>
+  <p class="lede">
+    Yeni ölçüm dosyalarını sisteme ekleyin. Sporcu adları mevcut kadroyla otomatik eşleştirilir;
+    eşleşmeyen adlar için yeni sporcu kaydı açılır ve raporda listelenir.
+  </p>
+  <div class="halfway"></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Dosya ekle</h2>
+    <form method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <label class="field">
+          <span>Dosya türü</span>
+          <select name="kind" id="kind">
+            <option value="gps">GPS oyun ihracatı (.csv)</option>
+            <option value="test">Saha testi kitabı (.xlsx)</option>
+            <option value="fvp">Kuvvet-hız profili (.csv)</option>
+            <option value="roster">Kadro / antropometri (.xlsx)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Takım</span>
+          <select name="squad">
+            <option value="U15">U15</option>
+            <option value="U16">U16</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Oyun formatı <span style="font-weight:400;color:var(--muted)">(GPS)</span></span>
+          <input type="text" name="fmt" placeholder="5v5 / 10v10">
+        </label>
+        <label class="field">
+          <span>Oturum tarihi <span style="font-weight:400;color:var(--muted)">(isteğe bağlı)</span></span>
+          <input type="date" name="session_date">
+        </label>
+        <label class="field">
+          <span>Test haftası</span>
+          <input type="number" name="week" min="1" max="52" placeholder="1">
+        </label>
+        <label class="field">
+          <span>Dosyalar</span>
+          <input type="file" name="files" multiple required>
+        </label>
+      </div>
+      <p class="hint">Dosya adı ve klasör bilgisinden tarih, format ve hafta çıkarılabiliyorsa bu alanlar boş bırakılabilir.</p>
+      <button class="btn">Yükle ve işle</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Beklenen biçimler</h2>
+    <table class="data">
+      <thead><tr><th>Tür</th><th>Biçim</th></tr></thead>
+      <tbody>
+        <tr><td>GPS</td><td style="font-size:13.5px">StatSports Apex oyun ihracatı; noktalı virgül ayraçlı CSV, ondalık ayracı virgül.</td></tr>
+        <tr><td>Test</td><td style="font-size:13.5px">Her testin ayrı sayfada olduğu Excel kitabı; başlık satırında “ADI SOYADI” sütunu bulunmalıdır.</td></tr>
+        <tr><td>FVP</td><td style="font-size:13.5px">Player, Max Speed, v0, F0, S_fv, Pmax sütunlarını içeren CSV.</td></tr>
+        <tr><td>Kadro</td><td style="font-size:13.5px">Ad, boy (cm) ve kilo (kg) sütunlarını içeren Excel; mevcut sporcuların ölçüleri güncellenir.</td></tr>
+      </tbody>
+    </table>
+    <div class="notice" style="margin-top:12px">
+      Birden fazla oyunun birleştirildiği “TÜM” dosyaları içe aktarılır ancak çift sayımı önlemek
+      için model hesaplarına dâhil edilmez.
+    </div>
+  </div>
+</div>
+
+{% if reports %}
+<div class="card" style="margin-top:16px">
+  <h2>İşlem raporu</h2>
+  <table class="data">
+    <thead><tr><th>Dosya</th><th>Tür</th><th class="num">Eklenen kayıt</th><th>Yeni sporcu</th><th>Uyarılar</th></tr></thead>
+    <tbody>
+    {% for r in reports %}
+      <tr>
+        <td style="font-size:13px">{{ r.filename }}</td>
+        <td>{{ r.kind }}</td>
+        <td class="num">{{ r.inserted }}</td>
+        <td style="font-size:13px">{{ r.new_players|join(', ') if r.new_players else '—' }}</td>
+        <td style="font-size:13px;color:var(--amber)">{{ r.warnings|join(' · ') if r.warnings else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

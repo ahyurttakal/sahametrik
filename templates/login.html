@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giriş · SahaMetrik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/mark.svg') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">
+      {% include "_mark.svg" %}
+      <div class="brand-name">SahaMetrik</div>
+    </div>
+    <p class="sub">Giyilebilir sensör verisinden takım sporları performans analizi.</p>
+
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+    <form method="post">
+      <label class="field" style="margin-bottom:12px">
+        <span>Kullanıcı adı</span>
+        <input type="text" name="username" autocomplete="username" autofocus required>
+      </label>
+      <label class="field" style="margin-bottom:18px">
+        <span>Parola</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn" style="width:100%">Giriş yap</button>
+    </form>
+
+    <p style="font-size:12.5px;color:var(--muted);margin:18px 0 0;line-height:1.5">
+      Demo erişimi: <code style="font-family:var(--font-mono)">admin / sahametrik2026</code><br>
+      Prototip sürüm — gösterilen sporcu isimleri takma addır.
+    </p>
+  </div>
+</div>
+</body>
+</html>

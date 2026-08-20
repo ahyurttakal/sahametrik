@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ card.player.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>{{ card.player.full_name }}</h1>
+      <p class="lede">
+        {{ card.player.squad }}
+        {%- if card.age %} · {{ card.age }} yaş{% endif %}
+        {%- if card.player.height_cm %} · {{ card.player.height_cm|num(0) }} cm{% endif %}
+        {%- if card.player.weight_kg %} · {{ card.player.weight_kg|num(1) }} kg{% endif %}
+        · {{ card.drill_count }} oyun / {{ card.minutes_total|num(0) }} dk
+      </p>
+    </div>
+    <div class="no-print">
+      <a class="btn ghost" href="{{ url_for('report_page', player_id=card.player_id) }}">Rapor görünümü</a>
+    </div>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+{% if not card.has_scores %}
+  <div class="notice warn" style="margin-bottom:16px">
+    Bu sporcu için yeterli oyun kaydı bulunmadığından boyut skorları hesaplanmadı.
+  </div>
+{% endif %}
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Boyut profili</h2>
+    {% if card.radar %}
+      <div class="chart-box tall"><canvas id="radar"></canvas></div>
+    {% else %}<p class="hint">Veri yetersiz.</p>{% endif %}
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+    <h2 style="align-self:flex-start">Genel skor</h2>
+    {% if card.genel %}
+      <div class="score-ring">
+        <canvas id="ring"></canvas>
+        <div class="val"><b>{{ card.genel|num(1) }}</b><span>T-SKORU</span></div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:14px">Takım içi <b>%{{ card.percentile }}</b> dilim</div>
+        {% set cls = 'p-high' if 'Yüksek' in card.profile else ('p-volume' if 'Hacim' in card.profile else 'p-develop') %}
+        <span class="pill {{ cls }}" style="margin-top:6px">{{ card.profile }}</span>
+      </div>
+    {% else %}<p class="hint">—</p>{% endif %}
+  </div>
+</div>
+
+{% if card.contrib %}
+<div class="card" style="margin-bottom:16px">
+  <h2>Skor katkı ayrışımı</h2>
+  <p class="hint" style="margin-top:-6px">
+    Her metriğin ilgili boyut skorunu ortalamadan ne kadar uzaklaştırdığı (T-puanı cinsinden).
+  </p>
+  <div class="grid half">
+    {% for key, spec in dimensions.items() %}
+      <div>
+        <div style="font-family:var(--font-display);font-weight:700;font-size:13.5px;margin-bottom:6px">
+          {{ spec.label }} · <span style="font-family:var(--font-mono)">{{ card.radar[loop.index0]|num(1) }}</span>
+        </div>
+        <ul class="contrib">
+        {% for label, val in card.contrib[key] %}
+          <li>
+            <span>{{ label }}</span>
+            <span class="bar">
+              {% set w = (val|abs / 12 * 50)|round(1) %}
+              {% if val >= 0 %}<i class="pos" style="width:{{ [w, 50]|min }}%"></i>
+              {% else %}<i class="neg" style="width:{{ [w, 50]|min }}%"></i>{% endif %}
+            </span>
+            <span class="v">{{ '%+.1f'|format(val) }}</span>
+          </li>
+        {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Antrenman yükü trendi</h2>
+    <div class="chart-box"><canvas id="trend"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Kuvvet-hız profili</h2>
+    {% if fvp_rows %}
+    <table class="data">
+      <thead><tr><th>Hafta</th><th class="num">Pmax (W)</th><th class="num">v0</th><th class="num">F0</th><th class="num">Sfv</th><th class="num">Vmaks</th></tr></thead>
+      <tbody>
+      {% for f in fvp_rows %}
+        <tr>
+          <td>{{ f.week or '—' }}. hafta</td>
+          <td class="num">{{ f.pmax|num(0) }}</td>
+          <td class="num">{{ f.v0|num(2) }}</td>
+          <td class="num">{{ f.f0|num(2) }}</td>
+          <td class="num">{{ f.sfv|num(2) }}</td>
+          <td class="num">{{ f.max_speed|num(1) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="hint">Bu sporcu için kuvvet-hız kaydı yok.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Saha testleri</h2>
+  {% if card.tests %}
+  <table class="data">
+    <thead><tr><th>Test</th><th>Ölçümler</th><th class="num">Ana değer</th><th class="num">Değişim</th></tr></thead>
+    <tbody>
+    {% for kind, block in card.tests.items() %}
+      {% set weeks = block.weeks.keys()|list|sort %}
+      {% for w in weeks %}
+        {% set m = block.weeks[w] %}
+        <tr>
+          <td>{{ block.label }}{% if w %} <span style="color:var(--muted)">· {{ w }}. hafta</span>{% endif %}</td>
+          <td style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted)">
+            {{ m.trials|map('round', 2)|join(' · ') }}
+          </td>
+          <td class="num"><b>{{ m.primary|num(2) }}</b></td>
+          <td class="num">
+            {% if loop.last and block.delta_pct is defined %}
+              <span class="{{ 'delta-up' if block.delta_pct >= 0 else 'delta-down' }}">{{ '%+.1f'|format(block.delta_pct) }}%</span>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="margin-bottom:0">
+    Değişim, ilk ve son test haftası arasındaki performans farkıdır; süre tabanlı testlerde düşüş iyileşme sayılır.
+  </p>
+  {% else %}<p class="hint">Test kaydı bulunamadı.</p>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if card.radar %}
+<script>
+  SM.radar("radar",
+    {{ dimensions.values()|map(attribute='label')|list|tojson }},
+    [{ label: "{{ card.player.full_name }}", data: {{ card.radar|tojson }} },
+     { label: "Takım ortalaması", data: {{ card.team_avg|tojson }} }]);
+  SM.ring("ring", {{ card.genel }});
+</script>
+{% endif %}
+<script>
+  SM.line("trend", {{ card.trend.dates|tojson }}, [
+    { label: "Mesafe (m/dk)", data: {{ card.trend.dist_per_min|tojson }} },
+    { label: "Yüksek hızlı koşu (m)", data: {{ card.trend.hsr|tojson }}, axis: "y1", fill: false, color: SM.colors.amber }
+  ]);
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Antrenman Oturumları{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>Antrenman Oturumları</h1>
+      <p class="lede">Dar alan oyunları tarih ve format bazında gruplanmıştır; birleşik ihracat dosyaları çift sayımı önlemek için hariç tutulur.</p>
+    </div>
+    <div class="seg no-print">
+      <a href="{{ url_for('sessions_page') }}" class="{{ 'on' if squad == 'hepsi' }}">Tümü</a>
+      <a href="{{ url_for('sessions_page', takim='U15') }}" class="{{ 'on' if squad == 'U15' }}">U15</a>
+      <a href="{{ url_for('sessions_page', takim='U16') }}" class="{{ 'on' if squad == 'U16' }}">U16</a>
+    </div>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+<div class="card">
+  <table class="data">
+    <thead>
+      <tr><th>Tarih</th><th>Format</th><th>Takım</th><th class="num">Sporcu</th><th class="num">Oyun</th>
+      <th class="num">Toplam dakika</th><th class="num">Mesafe (km)</th><th class="num">Yoğunluk (m/dk)</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td>{{ s.date.strftime('%d.%m.%Y') }}</td>
+        <td><span class="pill p-volume">{{ s.fmt }}</span></td>
+        <td><span class="pill squad">{{ s.squad }}</span></td>
+        <td class="num">{{ s.players }}</td>
+        <td class="num">{{ s.drills }}</td>
+        <td class="num">{{ s.minutes|num(0) }}</td>
+        <td class="num">{{ s.distance_km|num(1) }}</td>
+        <td class="num"><b>{{ s.avg_intensity|num(1) }}</b></td>
+        <td><a href="{{ url_for('session_detail', date=s.date.isoformat(), fmt=s.fmt) }}">Detay</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="hint">Kayıtlı oturum yok.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Bulunamadı{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Sayfa bulunamadı</h1>
+  <p class="lede">Aradığınız kayıt silinmiş veya adres hatalı olabilir.</p>
+  <div class="halfway"></div>
+</div>
+<div class="card"><a class="btn ghost" href="{{ url_for('dashboard') }}">Genel bakışa dön</a></div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ date.strftime('%d.%m.%Y') }} · {{ fmt }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>{{ date.strftime('%d.%m.%Y') }} · {{ fmt }}</h1>
+      <p class="lede">{{ squad }} · {{ rows|length }} sporcu · {{ drills|length }} oyun bloğu</p>
+    </div>
+    <a class="btn ghost no-print" href="{{ url_for('sessions_page') }}">Listeye dön</a>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+<div class="grid two" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Sporcu bazında yoğunluk</h2>
+    <div class="chart-box tall"><canvas id="intensity"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Oyun blokları</h2>
+    <table class="data">
+      <thead><tr><th>Blok</th><th class="num">Sporcu</th><th class="num">Süre (dk)</th><th class="num">m/dk</th></tr></thead>
+      <tbody>
+      {% for d in drills %}
+        <tr>
+          <td>{{ d.label }}</td>
+          <td class="num">{{ d.players }}</td>
+          <td class="num">{{ d.minutes|num(1) }}</td>
+          <td class="num"><b>{{ d.dist_per_min|num(1) }}</b></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Oturum künyesi</h2>
+  <table class="data">
+    <thead>
+      <tr><th>Sporcu</th><th class="num">Dakika</th><th class="num">Mesafe (m)</th><th class="num">m/dk</th>
+      <th class="num">YHK (m)</th><th class="num">Zirve hız</th><th class="num">İvme</th><th class="num">Yavaşlama</th><th class="num">DSY</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="name"><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.full_name }}</a></td>
+        <td class="num">{{ r.minutes|num(1) }}</td>
+        <td class="num">{{ r.distance|num(0) }}</td>
+        <td class="num"><b>{{ r.dist_per_min|num(1) }}</b></td>
+        <td class="num">{{ r.hsr|num(0) }}</td>
+        <td class="num">{{ r.max_speed|num(1) }}</td>
+        <td class="num">{{ r.acc|num(0) }}</td>
+        <td class="num">{{ r.dec|num(0) }}</td>
+        <td class="num">{{ r.dsl|num(1) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="margin-bottom:0">YHK: yüksek hızlı koşu mesafesi · DSY: dinamik stres yükü.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  SM.bars("intensity", {{ chart.labels|tojson }}, [
+    { label: "Mesafe (m/dk)", data: {{ chart.dist_per_min|tojson }} }
+  ], true);
+</script>
+{% endblock %}

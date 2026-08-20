@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Oyuncular{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="head-row">
+    <div>
+      <h1>Oyuncular</h1>
+      <p class="lede">Boyut skorları T-ölçeğindedir (takım ortalaması 50, standart sapma 15).</p>
+    </div>
+    <div class="seg no-print">
+      <a href="{{ url_for('players_page') }}" class="{{ 'on' if squad == 'hepsi' }}">Tümü</a>
+      <a href="{{ url_for('players_page', takim='U15') }}" class="{{ 'on' if squad == 'U15' }}">U15</a>
+      <a href="{{ url_for('players_page', takim='U16') }}" class="{{ 'on' if squad == 'U16' }}">U16</a>
+    </div>
+  </div>
+  <div class="halfway"></div>
+</div>
+
+<div class="card">
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Sporcu</th><th>Takım</th>
+        {% for key, spec in dimensions.items() %}<th class="num">{{ spec.label }}</th>{% endfor %}
+        <th class="num">Genel</th><th>Profil</th><th class="num">Dakika</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="name"><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td>
+        <td><span class="pill squad">{{ r.squad }}</span></td>
+        {% for key in dimensions %}
+          <td class="num">{{ r.dims[key]|num(1) if r.dims else '—' }}</td>
+        {% endfor %}
+        <td class="num">
+          {% if r.genel %}
+            <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+              <div class="scorebar"><i style="width:{{ (r.genel|float)|round(0, 'floor') }}%"></i></div>
+              <b>{{ r.genel|num(1) }}</b>
+            </div>
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-size:13px">
+          {% set cls = 'p-high' if 'Yüksek' in r.profile else ('p-volume' if 'Hacim' in r.profile else ('p-develop' if 'Gelişim' in r.profile else 'p-none')) %}
+          <span class="pill {{ cls }}">{{ r.profile }}</span>
+        </td>
+        <td class="num">{{ r.minutes|num(0) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="margin-bottom:0">
+    En az iki geçerli oyun kaydı bulunmayan sporcular için skor üretilmez.
+  </p>
+</div>
+{% endblock %}
