@@ -14,7 +14,7 @@ class Config:
             "postgres://", "postgresql://", 1)
 
     ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
-    ADMIN_PASS = os.environ.get("ADMIN_PASS", "sahametrik2026")
+    ADMIN_PASS = os.environ.get("ADMIN_PASS", "ahy")
 
     SEED_DIR = os.path.join(BASE_DIR, "seed")
     MAX_CONTENT_LENGTH = 32 * 1024 * 1024  # 32 MB yukleme siniri
