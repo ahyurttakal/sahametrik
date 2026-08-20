@@ -53,30 +53,6 @@ Veritabanını sıfırlamak için bu dosyayı silmek yeterlidir.
 
 ---
 
-## Render'a dağıtım (GitHub üzerinden)
-
-1. Bu klasörü bir GitHub deposuna yükleyin (`.gitignore` hazırdır).
-2. Render → **New → Blueprint** ile depoyu seçin. `render.yaml` okunur ve servis oluşturulur.
-   Blueprint kullanmak istemezseniz **New → Web Service** ile:
-   - Build command: `pip install -r requirements.txt`
-   - Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120`
-3. Ortam değişkenlerini tanımlayın:
-
-| Değişken | Açıklama |
-|---|---|
-| `SECRET_KEY` | Oturum imzalama anahtarı (Blueprint otomatik üretir) |
-| `ADMIN_USER` / `ADMIN_PASS` | Giriş bilgileri — **dağıtımdan önce mutlaka değiştirin** |
-| `DATABASE_URL` | İsteğe bağlı PostgreSQL bağlantısı |
-
-4. Sağlık kontrolü `/health` adresindedir.
-
-**Kalıcılık notu:** `DATABASE_URL` tanımlı değilse veriler konteynerin geçici diskindeki SQLite
-dosyasında tutulur; Render'da her yeniden dağıtımda sıfırlanır ve `seed/` içeriğinden yeniden
-kurulur. Yüklediğiniz verinin kalıcı olması için Render PostgreSQL örneği oluşturup bağlantı
-adresini `DATABASE_URL` olarak tanımlayın (`postgres://` öneki otomatik düzeltilir).
-
----
-
 ## Veri akışı
 
 ### Desteklenen dosyalar
